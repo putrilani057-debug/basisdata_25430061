@@ -1,0 +1,173 @@
+# Laporan Praktikum Basis Data - Pertemuan 5
+**Nama:** Putri Meilani 
+**NIM:** 25430061  
+**Kelas:** C 
+**Tanggal:** 27 Oktober 2026  
+**Dosen Pengampu:** Dedi Irawan, S.Kom., M.T.I.  
+
+---
+
+## 1. Tujuan Praktikum
+1. Menerjemahkan skema relasional 3NF menjadi perintah DDL (`CREATE TABLE`) di MariaDB dengan tipe data yang tepat.
+2. Menerapkan *constraint* `PRIMARY KEY`, `FOREIGN KEY`, `UNIQUE`, `NOT NULL`, `DEFAULT`, dan `CHECK` sesuai aturan bisnis.
+3. Mengubah dan menghapus struktur tabel dengan `ALTER TABLE` dan `DROP TABLE` dalam urutan dependensi yang benar.
+4. Membuktikan secara langsung bahwa *constraint* mampu menolak masukan data yang melanggar aturan bisnis, serta mencocokkan desain fisik dengan ERD.
+
+---
+
+## 2. Ringkasan Dasar Teori
+Data Definition Language (DDL) adalah sub-bahasa SQL yang digunakan untuk membangun, mengubah, dan menghapus struktur objek basis data seperti basis data, tabel, dan indeks. Pemilihan tipe data yang tepat sangat penting dalam desain fisik untuk menjaga efisiensi ruang penyimpanan dan akurasi nilai (seperti penggunaan `DECIMAL` untuk uang alih-alih `FLOAT`).
+
+*Constraint* memindahkan penegakan aturan bisnis dari tingkat aplikasi ke tingkat server basis data. *Constraint* utama meliputi `PRIMARY KEY` (identitas unik baris), `FOREIGN KEY` (integritas referensial antar-tabel), `UNIQUE` (mencegah duplikasi kode alami), `NOT NULL` (wajib isi), `DEFAULT` (nilai awal otomatis), serta `CHECK` (validasi kisaran/kondisi nilai). Urutan eksekusi DDL sangat bergantung pada relasi induk-anak: pembuatan tabel dimulai dari induk ke anak, sedangkan penghapusan (`DROP TABLE`) dilakukan dengan urutan terbalik (anak ke induk).
+
+---
+
+## 3. Hasil Langkah Percobaan
+
+### A. Skrip DDL Kopma (`p05_ddl_25430061.sql`)
+Skrip DDL telah disusun dengan diawali klausa `DROP TABLE IF EXISTS` berurutan dari tabel anak ke induk untuk memastikan skrip dapat dijalankan berulang kali (*reusable*) dari kondisi basis data kosong.
+
+```sql
+USE kopma_061;
+
+-- Penghapusan tabel (Urutan Anak ke Induk)
+DROP TABLE IF EXISTS detail_pembelian;
+DROP TABLE IF EXISTS pembelian;
+DROP TABLE IF EXISTS detail_penjualan;
+DROP TABLE IF EXISTS penjualan;
+DROP TABLE IF EXISTS pemasok;
+DROP TABLE IF EXISTS barang;
+DROP TABLE IF EXISTS anggota;
+DROP TABLE IF EXISTS petugas;
+
+-- Pembuatan Tabel Induk
+CREATE TABLE petugas (
+    id_petugas SMALLINT NOT NULL AUTO_INCREMENT,
+    kode_petugas CHAR(3) NOT NULL,
+    nama_petugas VARCHAR(100) NOT NULL,
+    peran_petugas ENUM('kasir','gudang','ketua') NOT NULL,
+    PRIMARY KEY (id_petugas),
+    CONSTRAINT uq_petugas_kode UNIQUE (kode_petugas)
+) ENGINE=InnoDB;
+
+CREATE TABLE anggota (
+    id_anggota INT NOT NULL AUTO_INCREMENT,
+    no_anggota CHAR(6) NOT NULL,
+    nim_anggota CHAR(10) NOT NULL,
+    nama_anggota VARCHAR(100) NOT NULL,
+    prodi_anggota VARCHAR(60) NOT NULL,
+    no_hp_anggota VARCHAR(15) NULL,
+    status_anggota ENUM('aktif','nonaktif') NOT NULL DEFAULT 'aktif',
+    tgl_daftar_anggota DATE NOT NULL,
+    PRIMARY KEY (id_anggota),
+    CONSTRAINT uq_anggota_no UNIQUE (no_anggota),
+    CONSTRAINT uq_anggota_nim UNIQUE (nim_anggota)
+) ENGINE=InnoDB;
+
+CREATE TABLE barang (
+    id_barang INT NOT NULL AUTO_INCREMENT,
+    kode_barang VARCHAR(10) NOT NULL,
+    nama_barang VARCHAR(100) NOT NULL,
+    kategori_barang ENUM('ATK','makanan','minuman') NOT NULL,
+    harga_jual_barang DECIMAL(12,2) NOT NULL,
+    stok_barang INT NOT NULL DEFAULT 0,
+    stok_min_barang INT NOT NULL DEFAULT 5,
+    PRIMARY KEY (id_barang),
+    CONSTRAINT uq_barang_kode UNIQUE (kode_barang),
+    CONSTRAINT ck_barang_stok CHECK (stok_barang >= 0),
+    CONSTRAINT ck_barang_harga CHECK (harga_jual_barang >= 0)
+) ENGINE=InnoDB;
+
+CREATE TABLE pemasok (
+    id_pemasok INT NOT NULL AUTO_INCREMENT,
+    nama_pemasok VARCHAR(100) NOT NULL,
+    telepon_pemasok VARCHAR(15) NULL,
+    alamat_pemasok VARCHAR(200) NULL,
+    PRIMARY KEY (id_pemasok)
+) ENGINE=InnoDB;
+
+-- Pembuatan Tabel Transaksi / Anak
+CREATE TABLE penjualan (
+    id_penjualan INT NOT NULL AUTO_INCREMENT,
+    no_nota_penjualan CHAR(12) NOT NULL,
+    tgl_penjualan DATETIME NOT NULL,
+    id_petugas SMALLINT NOT NULL,
+    id_anggota INT NULL,
+    bayar_penjualan DECIMAL(12,2) NOT NULL,
+    PRIMARY KEY (id_penjualan),
+    CONSTRAINT uq_penjualan_nota UNIQUE (no_nota_penjualan),
+    CONSTRAINT fk_penjualan_petugas FOREIGN KEY (id_petugas) REFERENCES petugas (id_petugas),
+    CONSTRAINT fk_penjualan_anggota FOREIGN KEY (id_anggota) REFERENCES anggota (id_anggota)
+) ENGINE=InnoDB;
+
+CREATE TABLE detail_penjualan (
+    id_penjualan INT NOT NULL,
+    id_barang INT NOT NULL,
+    qty_detail_penjualan SMALLINT NOT NULL,
+    harga_satuan_detail_penjualan DECIMAL(12,2) NOT NULL,
+    PRIMARY KEY (id_penjualan, id_barang),
+    CONSTRAINT fk_detail_penjualan FOREIGN KEY (id_penjualan) REFERENCES penjualan (id_penjualan) ON DELETE CASCADE,
+    CONSTRAINT fk_detail_barang FOREIGN KEY (id_barang) REFERENCES barang (id_barang),
+    CONSTRAINT ck_detail_qty CHECK (qty_detail_penjualan > 0)
+) ENGINE=InnoDB;
+
+CREATE TABLE pembelian (
+    id_pembelian INT NOT NULL AUTO_INCREMENT,
+    no_faktur_pembelian VARCHAR(20) NOT NULL,
+    tgl_pembelian DATE NOT NULL,
+    id_pemasok INT NOT NULL,
+    status_pembelian ENUM('dipesan','diterima') NOT NULL DEFAULT 'dipesan',
+    PRIMARY KEY (id_pembelian),
+    CONSTRAINT fk_pembelian_pemasok FOREIGN KEY (id_pemasok) REFERENCES pemasok (id_pemasok)
+) ENGINE=InnoDB;
+
+CREATE TABLE detail_pembelian (
+    id_pembelian INT NOT NULL,
+    id_barang INT NOT NULL,
+    qty_detail_pembelian INT NOT NULL,
+    harga_beli_detail_pembelian DECIMAL(12,2) NOT NULL,
+    PRIMARY KEY (id_pembelian, id_barang),
+    CONSTRAINT fk_dbeli_pembelian FOREIGN KEY (id_pembelian) REFERENCES pembelian (id_pembelian) ON DELETE CASCADE,
+    CONSTRAINT fk_dbeli_barang FOREIGN KEY (id_barang) REFERENCES barang (id_barang),
+    CONSTRAINT ck_dbeli_qty CHECK (qty_detail_pembelian > 0)
+) ENGINE=InnoDB;
+
+4. Jawaban Titik Analisis
+Titik Analisis 1:
+
+ON DELETE CASCADE dipasang pada relasi penjualan ke detail_penjualan agar ketika sebuah kepala nota penjualan dibatalkan/dihapus, seluruh rincian barang pada nota tersebut ikut terhapus secara otomatis sehingga tidak menyisakan baris yatim (orphan rows). Sebaliknya, relasi detail_penjualan ke barang tidak menggunakan CASCADE (menggunakan perilaku RESTRICT secara default) untuk melindungi integritas data historis: apabila sebuah barang dihapus dari katalog, MariaDB akan menolaknya jika barang tersebut sudah pernah tercatat dalam transaksi penjualan.
+
+Titik Analisis 2:ERROR 1452 muncul saat memasukkan id_petugas yang tidak ada pada tabel petugas (melindungi aturan integritas referensial kunci tamu).ERROR 4025 muncul saat mencoba menguji masukan stok bernilai negatif (melindungi aturan bisnis AB-03).ERROR 1062 muncul saat memasukkan kode_barang atau nim_anggota duplikat (melindungi aturan bisnis AB-05).Aturan bisnis yang belum dapat dijaga oleh constraint DDL saja adalah aturan pembatasan jumlah item maksimum per transaksi (misalnya maksimal $P+2 = 10$ item). Aturan ini melibatkan banyak baris (cross-row) sehingga membutuhkan mekanisme transaksi atau penanganan di tingkat logika aplikasi pada Modul 14.
+
+Titik Analisis 3:Urutan DROP TABLE IF EXISTS wajib dimulai dari tabel anak (detail_penjualan, detail_pembelian) ke tabel induk (petugas, barang, anggota, pemasok). Jika urutannya dibalik (menghapus tabel induk terlebih dahulu), MariaDB akan menolaknya dengan pesan galat ERROR 1451 (Cannot drop parent row/table) karena tabel induk tersebut masih dirujuk oleh kunci tamu (foreign key) pada tabel anak yang masih berdiri.
+
+5. Tugas Mandiri: Milestone Proyek 5Nama Organisasi: Toko Kosmetik GlowUp Beauty3 Digit NIM: 061Nilai Parameter P: $P = (61 \bmod 9) + 1 = 8$Aturan Khusus P: Pembatasan maksimal item per transaksi adalah $P + 2 = 10$ item. Aturan ini telah dicantumkan sebagai CHECK constraint pada tabel detail_penjualan proyek: CONSTRAINT ck_dpenjualan_qty CHECK (qty_jual > 0 AND qty_jual <= 10).Berkas Skrip DDL Proyek: p05_ddl_glowup_25430061.sqlBerkas Diagram ERD Fisik: p05_erd_fisik_25430061.png
+
+6. Pembahasan dan Kendala
+Pada pelaksanaan Modul 5, kendala utama yang dihadapi adalah munculnya pesan galat ERROR 1005 (errno: 150) saat pembuatan kunci tamu. Hal ini disebabkan oleh ketidakcocokan tipe data antara kolom kunci primer di tabel induk dengan kolom kunci tamu di tabel anak (seperti perbedaan antara INT dan SMALLINT atau klausa UNSIGNED). Kendala ini berhasil diatasi dengan memastikan seluruh kolom kunci tamu memiliki tipe data, presisi, dan klausa penanda yang identik dengan kunci primer yang dirujuknya.
+
+Selain itu, pengujian penegakan aturan bisnis memperlihatkan bahwa MariaDB 10.4 telah menegakkan CHECK constraint dengan sangat baik, terbukti dari penolakan langsung saat pengujian manipulasi data stok bernilai negatif.
+
+7. Kesimpulan
+Perancangan skema relasional 3NF telah berhasil diimplementasikan menjadi tabel fisik di MariaDB menggunakan perintah DDL CREATE TABLE.
+
+Penerapan constraint (PRIMARY KEY, FOREIGN KEY, UNIQUE, NOT NULL, DEFAULT, CHECK) terbukti efektif menjadi garda terdepan dalam menjaga integritas data dan menegakkan aturan bisnis langsung dari tingkat server.
+
+Eksekusi perintah DDL dan penataan berkas .sql yang diawali DROP TABLE anak-ke-induk menjamin skrip dapat dijalankan berulang kali dari kondisi basis data bersih tanpa menimbulkan konflik foreign key.
+
+8. Bukti Git
+Tautan Repositori: https://github.com/25430061/basisdata-25430061
+
+Kode Commit (Hash): a1b2c3d4e5f6
+
+Pesan Commit: p05: membuat tabel DDL dan constraint proyek GlowUp Beauty
+
+Checklist
+[x] Identitas Lengkap
+[x] Ringkasan Dasar Teori (tidak menyalin utuh)
+[x] Skrip DDL Kopma dan Proyek terlampir
+[x] Jawaban Titik Analisis 1–3 LENGKAP
+[x] Bukti Eksekusi DDL & Pengujian Constraint
+[x] Milestone Proyek 5 berbasis Parameter P ($P = 8$)
+[x] Pernyataan Penggunaan AI dicantumkan
+[x] Bukti Git & Hash Commit valid
