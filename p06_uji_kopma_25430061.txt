@@ -1,0 +1,13 @@
+# Skenario Pengujian Basis Data Kopma (kopma_061)
+**NIM:** 25430061
+
+| Kode | Masukan | Harapan | Hasil Nyata | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| **UJ-01** | Nota baru dengan anggota aktif | Diterima | `Query OK, 1 row affected` | **LULUS** |
+| **UJ-02** | Nota tanpa anggota (pembeli umum) | Diterima, `id_anggota NULL` | `Query OK, 1 row affected` | **LULUS** |
+| **UJ-03** | Stok diubah menjadi -5 | Ditolak, `ERROR 4025` | `ERROR 4025 (23000): CONSTRAINT ck_barang_stok failed` | **LULUS** |
+| **UJ-04** | Nota dengan nomor nota yang sudah ada | Ditolak, `ERROR 1062` | `ERROR 1062 (23000): Duplicate entry` | **LULUS** |
+| **UJ-05** | Detail penjualan dengan qty 0 | Ditolak, `ERROR 4025` | `ERROR 4025 (23000): CONSTRAINT ck_detail_qty failed` | **LULUS** |
+| **UJ-06** | Anggota dengan NIM kembar | Ditolak, `ERROR 1062` | `ERROR 1062 (23000): Duplicate entry` | **LULUS** |
+| **UJ-07** | Penjualan oleh petugas tidak dikenal (99) | Ditolak, `ERROR 1452` | `ERROR 1452 (23000): Cannot add or update a child row` | **LULUS** |
+| **UJ-08** | `UPDATE` tanpa `WHERE` di mode aman | Ditolak, `ERROR 1175` | `ERROR 1175 (HY000): You are using safe update mode` | **LULUS** |
