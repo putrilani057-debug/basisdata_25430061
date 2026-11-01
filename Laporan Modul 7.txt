@@ -1,0 +1,85 @@
+# Laporan Praktikum Basis Data - Pertemuan 7: Menjawab Pertanyaan dengan SELECT dan Fungsi Skalar
+
+**Identitas Mahasiswa:**
+* **Nama:** Putri Meilani
+* **NIM:** 25430061
+* **Kelas:** C
+* **Tanggal:** 1 November 2026
+
+ 1. Tujuan Praktikum
+1. Memahami klausa `SELECT` untuk melakukan proyeksi kolom dan `WHERE` untuk penyaringan baris data.
+2. Mengaplikasikan operator penyaringan seperti `IN`, `BETWEEN`, `LIKE`, dan `IS NULL` pada basis data relasional.
+3. Menggunakan klausa `ORDER BY` untuk mengurutkan hasil kueri dan `LIMIT` untuk membatasi jumlah baris yang ditampilkan.
+4. Menerapkan fungsi skalar (string, numerik, tanggal, dan kondisional `CASE` / `IFNULL`) dalam pemrosesan data per baris.
+5. Menyusun minimal 10 kueri satu tabel yang mendukung Kebutuhan Informasi (KI) proyek mandiri `toko_061`.
+
+ 2. Ringkasan Dasar Teori
+Pernyataan `SELECT` merupakan instruksi utama dalam Data Manipulation Language (DML) yang digunakan untuk mengambil dan memanipulasi tampilan data dari basis data. Meskipun penulisan sintaks kueri mengikuti urutan `SELECT` -> `FROM` -> `WHERE` -> `ORDER BY` -> `LIMIT`, proses evaluasi secara logis oleh server SQL dijalankan dengan urutan:
+
+FROM -> WHERE -> SELECT -> ORDER BY -> LIMIT
+
+Implikasi penting dari alur evaluasi logis ini adalah bahwa alias kolom yang dibuat pada klausa `SELECT` belum dikenal pada klausa `WHERE`. Selain itu, pemrosesan nilai `NULL` memerlukan perhatian khusus karena `NULL` menandakan ketiadaan nilai; perbandingan nilai `NULL` tidak dapat menggunakan operator `=` melainkan harus memakai operator `IS NULL` atau `IS NOT NULL`.
+
+ 3. Hasil Langkah Percobaan
+
+### 3.1 Praktikum Kopma (`p07_kueri_kopma_25430061.sql`)
+Seluruh skrip percobaan untuk basis data `kopma_061` berhasil dijalankan tanpa galat. Hasil percobaan mencakup:
+* **Proyeksi dan Penyaringan:** Menampilkan barang yang stoknya di bawah stok minimum (`stok_barang < stok_min_barang`), serta memfilter barang berdasarkan daftar kategori (`IN`) dan rentang harga (`BETWEEN`).
+* **Pola Teks dan Fungsi Skalar:** Penggabungan teks menggunakan `CONCAT`, format tanggal menggunakan `DATE_FORMAT`, penanganan nilai `NULL` dengan `IFNULL`, serta pemetaan status keanggotaan menggunakan ekspresi `CASE`.
+* **Fungsi Tanggal dan Perhitungan:** Perhitungan selisih hari masa keanggotaan menggunakan `DATEDIFF(CURDATE(), tgl_daftar_anggota)` dan perhitungan subtotal per baris transaksi (`qty * harga_satuan`).
+
+ 4. Jawaban Titik Analisis
+
+### Titik Analisis 1: Penggunaan Alias Kolom pada Klausa `WHERE`
+* **Pertanyaan:** Apa yang terjadi jika alias kolom yang didefinisikan pada klausa `SELECT` (misalnya `kurang` dari `stok_min_barang - stok_barang`) langsung digunakan di dalam klausa `WHERE`?
+* **Jawaban:** Server MariaDB/MySQL akan mengeluarkan pesan galat `ERROR 1054 (42S22): Unknown column 'kurang' in 'where clause'`. Hal ini terjadi karena klausa `WHERE` dievaluasi sebelum klausa `SELECT`. Pada saat klausa `WHERE` diproses, alias `kurang` belum diciptakan oleh server. Solusinya adalah menuliskan kembali ekspresi komputasi asli `(stok_min_barang - stok_barang)` di dalam `WHERE`, atau menggunakan klausa `HAVING` jika digunakan bersama pengelompokan.
+
+### Titik Analisis 2: Perbandingan Nilai `NULL`
+* **Pertanyaan:** Mengapa klausa `WHERE no_hp_anggota = NULL` tidak mengembalikan baris data apa pun meskipun ada anggota yang tidak memiliki nomor HP?
+* **Jawaban:** Dalam standar SQL, `NULL` mewakili nilai yang tidak diketahui (unknown). Operasi perbandingan seperti `= NULL` atau `<> NULL` akan selalu menghasilkan nilai kebenaran UNKNOWN (bukan TRUE atau FALSE). Oleh karena klausa `WHERE` hanya mengembalikan baris yang bernilai TRUE, maka perbandingan `= NULL` tidak akan pernah mencocokkan baris mana pun. Sintaks yang benar untuk memfilter nilai `NULL` adalah `WHERE no_hp_anggota IS NULL`.
+
+### Titik Analisis 3: Batasan Kueri Satu Tabel untuk Informasi Keseluruhan Nota
+* **Pertanyaan:** Mengapa kueri satu tabel pada `detail_penjualan` belum cukup untuk menampilkan total pembayaran utuh dari satu nota transaksi?
+* **Jawaban:** Kueri satu tabel tanpa agregasi hanya mampu menghitung nilai perkalian per baris (`qty * harga_satuan`). Untuk menghasilkan total keseluruhan bayar dari sebuah nota yang terdiri dari banyak barang, diperlukan fungsi agregasi (seperti `SUM()`) dan pengelompokan baris (`GROUP BY id_penjualan`), serta penggabungan tabel (`JOIN`) ke tabel master `penjualan` yang akan dipelajari pada modul berikutnya.
+
+ 5. Hasil Latihan dan Modifikasi
+Pada tugas modifikasi kueri, diterapkan fungsi skalar `FORMAT()` untuk mengubah tampilan harga angka mentah menjadi format numerik berpemisah ribuan:
+
+```sql
+SELECT kode_barcode, 
+       nama_produk, 
+       FORMAT(harga_jual, 0) AS harga_formatted 
+FROM produk;
+
+6. Pembahasan dan Kendala
+Kendala:
+Saat menyaring data transaksi berdasarkan tanggal pada kolom berkecerdasan waktu (DATETIME), penggunaan operator perbandingan langsung = sering kali tidak mengembalikan hasil karena komponen jam-menit-detik ikut terbandingkan.
+
+Penyelesaian:
+Permasalahan ini diselesaikan dengan memanfaatkan fungsi skalar tanggal DATE(tgl_penjualan) yang hanya mengekstrak bagian tanggal saja (YYYY-MM-DD), sehingga pencocokan tanggal transaksi dapat berjalan secara presisi.
+
+7. Kesimpulan
+Pernyataan SELECT satu tabel yang dikombinasikan dengan penyaringan WHERE dan fungsi skalar (string, numerik, tanggal, serta kondisional) terbukti mampu menjawab kebutuhan informasi tingkat operasional pada proyek Toko Skincare secara akurat dan efisien.
+
+8. Pernyataan Penggunaan AI
+Dalam pembuatan tugas dan laporan praktikum Modul 7 ini, pemanfaatan kecerdasan buatan (AI) terbatas pada:
+
+Diskusi pemahaman alur evaluasi logis sintaks SQL (FROM -> WHERE -> SELECT).
+
+Pembaruan berkas skrip SQL praktikum dan laporan Markdown.
+
+Penyusunan variasi kueri pendukung KI proyek mandiri.
+
+9. Bukti Git
+Tautan Repositori: https://github.com/[username_anda]/basisdata-25430061
+
+Pesan Commit: p07: kueri satu tabel dan fungsi skalar toko_061
+
+Checklist Kelengkapan Modul 7
+[x] Berkas p07_kueri_kopma_25430061.sql berhasil dibuat dan dieksekusi.
+
+[x] Berkas p07_kueri_25430061.sql (10 kueri KI Toko Skincare) berhasil dibuat.
+
+[x] Berkas laporan laporan/p07_laporan_25430061.md lengkap terisi.
+
+[x] Perubahan telah di-commit dan di-push ke repositori GitHub.
