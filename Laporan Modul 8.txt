@@ -1,0 +1,110 @@
+Laporan Praktikum Modul 8: Ujian Tengah Semester (UTS) Proyek Tahap 1
+
+Tema Proyek: Sistem Basis Data Toko Skincare
+
+Nama: Putri Meilani
+
+NIM: 25430061
+
+Kelas: C
+
+1. Pendahuluan & Ringkasan Proyek
+
+Proyek Tahap 1 ini bertujuan untuk merancang dan mengimplementasikan basis data relasional terintegrasi untuk Toko Skincare. Sistem ini dirancang hingga memenuhi kaidah normalisasi 3NF dan memuat entitas utama seperti kategori produk, produk, pelanggan, kepala transaksi, serta detail transaksi penjualan.
+
+2. Struktur Repositori & Instalasi Berkas
+
+Seluruh milestone proyek dari Modul 1 hingga Modul 7 diintegrasikan dalam berkas skrip instalasi utama install_uts_<NIM>.sql.
+
+Isi Berkas install_uts_<NIM>.sql
+
+-- ============================================================
+-- SKRIP INSTALASI BERSIH UTS PROYEK TAHAP 1
+-- Tema     : Toko Skincare (Glow & Care)
+-- NIM      : <NIM_ANDA>
+-- Nama     : <NAMA_ANDA>
+-- ============================================================
+
+-- 1. Eksekusi DDL (Struktur Tabel & Constraint) - Modul 5
+SOURCE p05_ddl_<NIM>.sql;
+
+-- 2. Eksekusi DML (Pengisian Data Sampel) - Modul 6
+SOURCE p06_data_<NIM>.sql;
+
+-- 3. Eksekusi Kueri Kebutuhan Informasi (KI 1-Tabel) - Modul 7
+SOURCE p07_kueri_<NIM>.sql;
+
+
+3. Hasil Eksekusi & Bukti Pengujian
+
+Berikut adalah dokumentasi pengujian eksekusi skrip instalasi bersih dari kondisi basis data kosong:
+
+[Lampirkan Tangkapan Layar (Screenshot) di sini]
+Keterangan Gambar: Eksekusi `SOURCE install_uts_<NIM>.sql;` berhasil di MariaDB dengan menyertakan nama basis data `toko_skincare_<3digit_NIM>` serta Jam/Waktu Sistem Windows.
+
+
+4. Matriks Penelusuran Integrasi Proyek
+
+A. Penelusuran Aturan Bisnis (AB) ke DDL Constraint
+
+Kode AB
+
+Deskripsi Aturan Bisnis Toko Skincare
+
+Implementasi Constraint SQL
+
+AB-01
+
+Harga produk dan jumlah stok tidak boleh bernilai negatif
+
+CHECK (harga >= 0 AND stok >= 0)
+
+AB-02
+
+Setiap email pelanggan harus unik di seluruh sistem
+
+UNIQUE KEY uq_email_pelanggan (email)
+
+AB-03
+
+Jumlah pembelian barang per baris transaksi dibatasi $P + 5$
+
+CHECK (jumlah <= <NILAI_P> + 5)
+
+B. Pemetaan Kebutuhan Informasi (KI) Bisnis
+
+Kode KI
+
+Pertanyaan Bisnis (Kebutuhan Informasi)
+
+Kueri SQL Terkait
+
+Status
+
+KI-01
+
+Menampilkan seluruh katalog produk skincare beserta harganya
+
+Kueri 1 (p07_kueri_<NIM>.sql)
+
+Sukses
+
+KI-02
+
+Menampilkan daftar pelanggan yang terdaftar sebagai member aktif
+
+Kueri 2 (p07_kueri_<NIM>.sql)
+
+Sukses
+
+KI-03
+
+Menampilkan detail produk yang memiliki stok di bawah batas aman
+
+Kueri 3 (p07_kueri_<NIM>.sql)
+
+Sukses
+
+5. Kesimpulan & Rencana Tahap Selanjutnya
+
+Integrasi Modul 1 hingga Modul 7 telah berjalan sukses tanpa kendala syntax error maupun constraint failure. Pada Tahap 2 (Modul 9–14), basis data Toko Skincare ini akan dikembangkan lebih lanjut dengan penambahan relasi multi-tabel (JOIN), agregasi laporan keuangan, serta pengujian logika transaksi terisolasi.

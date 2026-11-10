@@ -1,0 +1,15 @@
+-- ============================================================
+-- SKRIP INSTALASI BERSIH UTS PROYEK TAHAP 1
+-- Tema     : Toko Skincare
+-- NIM      : Putri Meilani
+-- Nama     : 25430061
+-- ============================================================
+
+-- 1. Eksekusi DDL (Struktur Tabel, Relasi, & Constraint) - Modul 5
+SOURCE p05_ddl_<NIM>.sql;
+
+-- 2. Eksekusi DML (Data Sampel Pelanggan, Produk, & Transaksi) - Modul 6
+SOURCE p06_data_<NIM>.sql;
+
+-- 3. Eksekusi Kueri Kebutuhan Informasi (KI 1-Tabel) - Modul 7
+SOURCE p07_kueri_<NIM>.sql;
